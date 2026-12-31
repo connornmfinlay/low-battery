@@ -122,6 +122,16 @@ test('the bot can survive, and state stays sane over 60 long rides', () => {
   assert.ok(dist[30] > 800);
 });
 
+test('there is always a battery coming up, at the start and late in a ride', () => {
+  for (const from of [0, 2000, 8000]) for (let seed = 0; seed < 20; seed++) {
+    const s = new Sim(seed, UP), at = new Set<number>();
+    if (from) s.skipTo(from);
+    for (; s.s < from + 1500; s.s += 20) { (s as any).spawn(); for (const e of s.entities) if (e.kind === 'battery') at.add(e.s); s.entities = s.entities.filter((e) => e.s > s.s); }
+    const all = [from, ...at].sort((a, b) => a - b);
+    for (let i = 1; i < all.length; i++) assert.ok(all[i] - all[i - 1] <= 270);
+  }
+});
+
 test('vehicles in a lane never overlap when they appear', () => {
   for (let seed = 0; seed < 30; seed++) {
     const s = new Sim(seed, UP);
