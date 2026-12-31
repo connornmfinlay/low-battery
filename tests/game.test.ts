@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { bot } from '../src/bot.ts';
 import { bank, fresh, parse } from '../src/save.ts';
-import { EDGE_LEFT, EDGE_RIGHT, Sim, type Entity, type Input } from '../src/sim.ts';
+import { EDGE_LEFT, EDGE_RIGHT, LANES, Sim, type Entity, type Input } from '../src/sim.ts';
 
 const UP = { battery: 0, motor: 0, brakes: 0 };
 const idle: Input = { move: 0, brake: false, boost: false, hop: false };
@@ -62,6 +62,37 @@ test('close passes build a streak; wide ones do not', () => {
   assert.equal(s.bestCombo, 2);
 });
 
+test('jump coins sit close together on the path really flown, at any speed', () => {
+  for (const v of [8, 13, 20, 28]) for (const kind of ['ramp', 'barrier'] as const) {
+    const s = empty(), n = kind === 'ramp' ? 14 : 8;
+    s.topSpeed = () => v; s.v = v;
+    if (kind === 'ramp') (s as any).ramp(2, 60);
+    else { put(s, { kind, s: 60, x: LANES[2], hw: 0.95, hl: 0.15, h: 0.6 }); (s as any).arc(60, LANES[2], 5.2, 5.2 / 15, n); }
+    let gap = 0;
+    while (s.s < 110) {
+      const coins = s.entities.filter((e) => e.kind === 'coin').map((e) => e.s).sort((a, b) => a - b);
+      if (coins.length === n) gap = Math.max(...coins.slice(1).map((c, i) => c - coins[i]));
+      s.battery = s.cap;
+      s.step(1 / 60, { ...idle, hop: kind === 'barrier' && s.y === 0 && s.s < 60 && s.s >= 60 - v * 0.347 });
+    }
+    assert.equal(s.coins, n, `${kind} at ${v} m/s`);
+    assert.equal(s.helmet, true);
+    assert.ok(gap <= Math.max(9, v) * 0.08, `${kind} at ${v} m/s: ${gap} m apart`);
+  }
+});
+
+test('a boost pad is free speed, a magnet pulls coins in, and gulls and puddles never hurt', () => {
+  const s = empty();
+  ride(s, 3);
+  const v = s.v;
+  for (const kind of ['pad', 'gulls', 'puddle', 'magnet'] as const) put(s, { kind, s: s.s + 3, h: 0.5 });
+  ride(s, 0.9);
+  assert.ok(s.v > v + 4 && s.magnet > 0 && s.helmet);
+  for (let i = 0; i < 5; i++) put(s, { kind: 'coin', s: s.s + 20 + i, x: s.x + 4, hw: 0.55, hl: 0.5, h: 1.6 });
+  ride(s, 3);
+  assert.equal(s.coins, 5);
+});
+
 test('nothing is skipped at top speed on a slow phone', () => {
   for (let i = 0; i < 40; i++) {
     const s = empty();
@@ -81,7 +112,7 @@ test('the bot can survive, and state stays sane over 60 long rides', () => {
       s.events.length = 0;
       assert.ok(Number.isFinite(s.s + s.x + s.y + s.v + s.battery + s.score));
       assert.ok(s.x >= EDGE_LEFT && s.x <= EDGE_RIGHT && s.battery >= 0 && s.battery <= s.cap && s.y >= 0);
-      assert.ok(s.entities.length < 260);
+      assert.ok(s.entities.length < 420);
     }
     dist.push(s.s);
     ends[s.over ?? 'time'] = (ends[s.over ?? 'time'] || 0) + 1;

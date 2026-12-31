@@ -100,6 +100,10 @@ export class Audio {
       case 'ramp': this.note(220, t, 0.45, 0.2, 'sawtooth', o, 2600, 880); break;
       case 'cat': this.note(700, t, 0.3, 0.16, 'sawtooth', o, 2300, 420); break;
       case 'walker': this.note(260, t, 0.13, 0.25, 'sawtooth', o, 1400, 340); this.note(330, t + 0.15, 0.22, 0.25, 'sawtooth', o, 1200, 190); break;
+      case 'pad': this.note(180, t, 0.5, 0.22, 'sawtooth', o, 3200, 1100); this.burst(t, 0.45, 0.3, 'bandpass', 700, o, 3200); break;
+      case 'magnet': [67, 74, 79].forEach((n, i) => this.note(hz(n), t + i * 0.07, 0.28, 0.2, 'triangle', o, 4000, hz(n + 5))); break;
+      case 'puddle': this.burst(t, 0.4, 0.5, 'bandpass', 1500, o, 400); break;
+      case 'gulls': [0, 0.13, 0.3].forEach((d) => this.note(1500, t + d, 0.12, 0.09, 'sawtooth', o, 3600, 950)); break;
       case 'low': this.note(880, t, 0.1, 0.18, 'square', o); this.note(660, t + 0.14, 0.16, 0.18, 'square', o); break;
       case 'horn': this.note(415, t, 0.35, 0.12, 'square', o, 1800); this.note(523, t, 0.35, 0.12, 'square', o, 1800); break;
       case 'over': [69, 64, 60, 57].forEach((n, i) => this.note(hz(n), t + i * 0.16, 0.35, 0.22, 'triangle', o)); break;
