@@ -133,6 +133,14 @@ export class Sim {
     if (this.battery <= 0 && this.v < 1.2) this.end('battery');
   }
 
+  /** Start part-way along the street. */
+  skipTo(s: number) {
+    this.s = s;
+    this.nextRow = s + 45; this.nextCoins = s + 25; this.nextPack = s + 190; this.nextHelmet = s + 900;
+    this.entities = [];
+    this.spawn();
+  }
+
   private end(reason: 'crash' | 'battery') {
     this.over = reason;
     this.v = 0;
