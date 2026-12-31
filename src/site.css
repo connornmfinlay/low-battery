@@ -1,0 +1,54 @@
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; font-display: swap; src: url('@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); }
+:root { --ink: #10121f; --cream: #fff4e0; --coral: #ff5a45; --green: #2dff7a; --amber: #ffb83d; --sand: #cdbfa8; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--ink); color: var(--cream); font: 400 18px/1.55 'Rubik Variable', system-ui, sans-serif; }
+h1, h2, h3, p, ol, dl, dd, figure { margin: 0; padding: 0; }
+a { color: var(--amber); text-underline-offset: .18em; }
+a:focus-visible { outline: 3px solid var(--cream); outline-offset: 4px; border-radius: 6px; }
+h2 { font-size: clamp(30px, 4.4vw, 46px); font-weight: 800; line-height: 1.08; letter-spacing: -.03em; text-wrap: balance; }
+h3 { font-size: 20px; font-weight: 700; line-height: 1.25; }
+
+.hero { min-height: min(100svh, 940px); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(32px, 7vw, 110px); align-items: center; padding: 48px max(24px, calc((100vw - 1072px) / 2)) 72px;
+  background: linear-gradient(90deg, #10121fe6 10%, #10121f59 65%, #10121f80), linear-gradient(transparent 70%, var(--ink)), url('/media/wide.jpg') center / cover; }
+/* The title is a battery with one bar left, as in the game. */
+h1 { position: relative; width: max-content; display: grid; font-size: clamp(50px, 8.6vw, 104px); font-weight: 850; line-height: .9; letter-spacing: -.045em; border: .1em solid var(--cream); border-radius: .28em; padding: .2em .34em .24em .62em; }
+h1::after { content: ''; position: absolute; right: -.26em; top: 34%; height: 32%; width: .12em; background: var(--cream); border-radius: 0 .09em .09em 0; }
+h1 i { position: absolute; left: .1em; top: .1em; bottom: .1em; width: .32em; border-radius: .1em; background: var(--coral); animation: dying 2.4s infinite; }
+@keyframes dying { 0%, 60%, 100% { opacity: 1; } 70%, 84% { opacity: .15; } 77% { opacity: .9; } }
+.lead { font-size: clamp(20px, 2.3vw, 26px); line-height: 1.4; max-width: 27ch; margin: 34px 0 28px; }
+.act { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; }
+.go { display: inline-block; padding: 17px 38px; border-radius: 16px; background: var(--coral); color: #240703; font-size: 21px; font-weight: 750; text-decoration: none; }
+.go:hover { background: #ff7563; }
+.alt { font-weight: 600; color: var(--cream); }
+.fine { margin-top: 18px; font-size: 16px; color: var(--sand); }
+.phone { width: min(330px, 74vw); border: 9px solid #05060c; border-radius: 42px; overflow: hidden; background: #05060c; box-shadow: 0 30px 70px #0009; }
+.phone video { display: block; width: 100%; height: auto; border-radius: 33px; }
+
+main { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+section { padding: 72px 0 0; } section > p { max-width: 60ch; margin-top: 14px; color: var(--sand); }
+/* A slice through the real street, left to right. */
+.street ol { list-style: none; display: grid; grid-template-columns: 3.5fr 3.5fr 3fr 4fr; margin-top: 30px; border-radius: 18px; overflow: hidden; }
+.street li { padding: 26px 22px 30px; min-height: 250px; display: flex; flex-direction: column; }
+.street li p { font-size: 16.5px; line-height: 1.45; margin-top: 6px; }
+.street b { font-size: 58px; font-weight: 850; line-height: 1; letter-spacing: -.05em; margin-bottom: auto; }
+.wrong { background: #262932; border-right: 5px dashed #fff4e0b3; } .wrong b { color: var(--coral); }
+.road { background: #2b2e38; border-right: 5px solid #fff4e0; } .road b { color: var(--amber); }
+.path { background: #7c2a22; } .prom { background: #d9c7ab; color: #1b1c28; }
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin-top: 28px; }
+.cols p, .cols ol { margin-top: 8px; } .cols ol { padding-left: 1.2em; } .cols li { margin-bottom: 6px; }
+.shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 28px; }
+.shots img { display: block; width: 100%; height: auto; border-radius: 20px; } figcaption { margin-top: 10px; font-weight: 600; }
+.controls dl { margin-top: 20px; max-width: 640px; }
+.controls dl div { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; gap: 12px; padding: 13px 0; border-top: 1px solid #fff4e029; }
+dt { font-weight: 700; } .key { color: var(--sand); }
+.install { margin-top: 72px; } .install .go { margin-top: 36px; }
+footer { margin-top: 88px; padding: 28px 24px 40px; text-align: center; color: var(--sand); border-top: 1px solid #fff4e01f; }
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: minmax(0, 1fr); justify-items: center; padding-top: 40px; background: linear-gradient(#10121fb3, #10121f8c 50%, var(--ink)), url('/media/wide.jpg') 62% top / auto 100%; }
+  .pitch { width: 100%; max-width: 480px; } .cols { grid-template-columns: 1fr; gap: 26px; } .shots { grid-template-columns: 1fr 1fr; }
+  .street ol { grid-template-columns: 1fr 1fr; } .street li { min-height: 210px; padding: 20px 18px; } .road { border-right: 0; } .wrong, .road { border-bottom: 5px solid #fff4e0; }
+}
+@media (max-width: 420px) { body { font-size: 17px; } .street b { font-size: 46px; } .key { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } h1 i { animation: none; } }

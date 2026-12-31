@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Low Battery: an electric scooter game for your phone</title>
+  <meta name="description" content="Ride the seafront, squeeze past traffic and find the next battery before yours runs out. Free, in your browser, and it works offline." />
+  <link rel="canonical" href="https://connornmfinlay.github.io/low-battery/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://connornmfinlay.github.io/low-battery/" />
+  <meta property="og:title" content="Low Battery: an electric scooter game for your phone" />
+  <meta property="og:description" content="Ride the seafront and find the next battery before yours runs out. Works offline." />
+  <meta property="og:image" content="https://connornmfinlay.github.io/low-battery/media/wide.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#10121f" />
+  <link rel="icon" href="./play/icon-192.png" />
+  <link rel="stylesheet" href="/src/site.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="pitch">
+      <h1><span>Low</span> <span>Battery</span><i aria-hidden="true"></i></h1>
+      <p class="lead">You, an electric scooter and one long seafront. Squeeze past the traffic and find the next battery before yours runs out.</p>
+      <p class="act"><a class="go" href="./play/">Play now</a><a class="alt" href="#install">Put it on your phone</a></p>
+      <p class="fine">Free. No adverts, no account, no app store.</p>
+    </div>
+    <div class="phone"><video src="./media/ride.mp4" poster="./media/ride.jpg" width="432" height="864" autoplay muted loop playsinline aria-label="Gameplay: riding through the city at night"></video></div>
+  </header>
+
+  <main>
+    <section class="street" aria-labelledby="street-h">
+      <h2 id="street-h">Pick your line</h2>
+      <p>The street is one wide space with no fixed lanes. The closer you ride to trouble, the more it pays.</p>
+      <ol>
+        <li class="wrong"><b>×4</b><h3>Wrong way</h3><p>Cars and buses coming straight at you.</p></li>
+        <li class="road"><b>×2</b><h3>In traffic</h3><p>Weave between slower cars. Mind the potholes.</p></li>
+        <li class="path"><b>×1</b><h3>Bike path</h3><p>Other riders, dumped scooters, and ramps.</p></li>
+        <li class="prom"><b>×1</b><h3>Promenade</h3><p>A slow zone, with people and cats about.</p></li>
+      </ol>
+    </section>
+
+    <section class="how">
+      <h2>Three things to know</h2>
+      <div class="cols">
+        <div><h3>Battery is everything</h3><p>Speed drains it and boosting drains it fast. Green batteries fill it up, and braking wins a little back.</p></div>
+        <div><h3>Close passes pay</h3><p>Skim past a car or a bus for points and a trickle of charge. Keep doing it to build a streak.</p></div>
+        <div><h3>Your helmet saves you once</h3><p>After the first crash you ride without one. Find another, or don't crash again.</p></div>
+      </div>
+    </section>
+
+    <section class="looks">
+      <h2>One street, every kind of weather</h2>
+      <div class="shots">
+        <figure><img src="./media/sunset.jpg" width="780" height="1560" loading="lazy" alt="Riding the bike path beside the beach with the sun low over the palms" /><figcaption>Sunset on the beach</figcaption></figure>
+        <figure><img src="./media/city.jpg" width="780" height="1560" loading="lazy" alt="Passing another rider between apartment blocks under a purple sky" /><figcaption>Dusk in the city</figcaption></figure>
+        <figure><img src="./media/night.jpg" width="780" height="1560" loading="lazy" alt="Rain at night with lit windows reflected in the wet road" /><figcaption>Rain at night</figcaption></figure>
+        <figure><img src="./media/day.jpg" width="780" height="1560" loading="lazy" alt="A grey rainy day on the promenade with reflections on the paving" /><figcaption>A wet morning</figcaption></figure>
+      </div>
+      <p>These are screenshots from the game. It lowers its own graphics on slower phones to keep the ride smooth.</p>
+    </section>
+
+    <section class="controls">
+      <h2>Controls</h2>
+      <dl>
+        <div><dt>Steer</dt><dd>Drag anywhere</dd><dd class="key">Arrow keys</dd></div>
+        <div><dt>Hop</dt><dd>Swipe up</dd><dd class="key">Space</dd></div>
+        <div><dt>Brake</dt><dd>Hold Brake</dd><dd class="key">Down arrow</dd></div>
+        <div><dt>Boost</dt><dd>Hold Boost</dd><dd class="key">Up arrow</dd></div>
+      </dl>
+    </section>
+
+    <section id="install" class="install">
+      <h2>Put it on your phone</h2>
+      <p>Open the game once while you are online. After that it works with no internet.</p>
+      <div class="cols">
+        <div><h3>Android</h3><ol><li>Open <a href="./play/">the game</a> in Chrome.</li><li>Tap the ⋮ menu, then <b>Add to Home screen</b>.</li><li>Choose <b>Install</b>.</li></ol></div>
+        <div><h3>iPhone</h3><ol><li>Open <a href="./play/">the game</a> in Safari.</li><li>Tap the Share button.</li><li>Choose <b>Add to Home Screen</b>.</li></ol></div>
+        <div><h3>One file</h3><p><a href="./play/low-battery.html" download>Download the whole game</a> as a single file, under 1 MB. Open it in a browser on any computer.</p></div>
+      </div>
+      <a class="go" href="./play/">Play now</a>
+    </section>
+  </main>
+  <footer><p>Made by <a href="https://connornmfinlay.github.io/">Connor Finlay</a>. <a href="https://github.com/connornmfinlay/low-battery">Source code on GitHub</a>.</p></footer>
+  <script>
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = document.querySelector('video'); v.autoplay = false; v.pause(); v.controls = true; }
+  </script>
+</body>
+</html>
