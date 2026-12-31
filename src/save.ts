@@ -1,3 +1,4 @@
+import { cleanName, possible, type Run } from '../server/rules.ts';
 import type { Sim, Upgrades } from './sim.ts';
 
 export type Settings = { quality: 'auto' | 'low' | 'medium' | 'high'; sound: boolean; music: boolean; haptics: boolean; leftHanded: boolean };
@@ -5,6 +6,10 @@ export type Mission = { stat: Stat; goal: number; reward: number };
 export type Save = {
   coins: number; best: number; bestDistance: number; runs: number; up: Upgrades;
   owned: string[]; paint: string; glow: string; missions: Mission[]; done: number; settings: Settings;
+  /** Leaderboard: a random code made on this phone, the chosen nickname, and the public form of the code. */
+  player: { id: string; name: string; tag: string } | null;
+  /** The best ride not yet on the leaderboard. */
+  unsent: Run | null;
 };
 export type Stat = 'distance' | 'coins' | 'nears' | 'combo' | 'ramps' | 'packs' | 'boost' | 'score';
 
@@ -72,6 +77,7 @@ export function fresh(): Save {
     coins: 0, best: 0, bestDistance: 0, runs: 0, up: { battery: 0, motor: 0, brakes: 0 }, owned: ['ink', 'cyan'], paint: 'ink', glow: 'cyan',
     missions: [{ stat: 'distance', goal: 600, reward: 40 }, { stat: 'nears', goal: 5, reward: 40 }, { stat: 'coins', goal: 25, reward: 40 }],
     done: 0, settings: { quality: 'auto', sound: true, music: true, haptics: true, leftHanded: false },
+    player: null, unsent: null,
   };
 }
 
@@ -93,6 +99,9 @@ export function parse(text: string | null): Save {
   }
   for (const k of ['sound', 'music', 'haptics', 'leftHanded'] as const) if (typeof d.settings?.[k] === 'boolean') s.settings[k] = d.settings[k];
   if (['auto', 'low', 'medium', 'high'].includes(d.settings?.quality)) s.settings.quality = d.settings.quality;
+  const hex = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{32}$/.test(v);
+  if (hex(d.player?.id) && cleanName(d.player.name).length > 1) s.player = { id: d.player.id, name: cleanName(d.player.name), tag: hex(d.player.tag) ? d.player.tag : '' };
+  if (possible(d.unsent)) s.unsent = { score: d.unsent.score, dist: d.unsent.dist, time: d.unsent.time, nears: d.unsent.nears, coins: d.unsent.coins };
   return s;
 }
 

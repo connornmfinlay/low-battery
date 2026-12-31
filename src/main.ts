@@ -2,6 +2,7 @@ import './style.css';
 import * as THREE from 'three';
 import { Actors, Player, Sparks } from './actors.ts';
 import { Audio } from './audio.ts';
+import { Board } from './board.ts';
 import { bot } from './bot.ts';
 import { Controls } from './input.ts';
 import { Post, type Level } from './post.ts';
@@ -74,7 +75,10 @@ async function boot() {
   const setRiding = (on: boolean) => { riding = on; controls.active = on; controls.clear(); void awake(on); };
   const idle = () => { setRiding(false); sim = new Sim(++seed, { battery: 0, motor: 0, brakes: 0 }); endAt = 0; slow = 1; hurt = 0; };
   const pause = () => { if (!riding || sim.over) return; setRiding(false); ui.show('pause'); audio.suspend(); };
-  const ui: UI = new UI(save, {
+  const board = new Board(save);
+  // Rides started part-way, or ridden by the robot, do not count.
+  const counts = !query.has('s') && !query.has('bot') && (!query.has('debug') || location.hostname === 'localhost');
+  const ui: UI = new UI(save, board, {
     play() {
       audio.start(); audio.resume();
       if (touch && !document.fullscreenElement && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
@@ -88,6 +92,7 @@ async function boot() {
     pause, resume() { audio.resume(); setRiding(true); ui.show('ride'); },
     menu() { audio.resume(); idle(); ui.show('menu'); },
     garage() { idle(); ui.show('garage'); },
+    board() { idle(); ui.show('board'); },
     settings(c) { Object.assign(save.settings, c); store(save); audio.sound = save.settings.sound; audio.musicOn = save.settings.music; audio.apply(); if (c.quality) setQuality(); document.body.classList.toggle('left', save.settings.leftHanded); },
     buy(kind, id) {
       if (kind === 'upgrade') {
@@ -109,6 +114,9 @@ async function boot() {
   controls.hold(document.getElementById('brake')!, 'brake'); controls.hold(document.getElementById('boost')!, 'boost');
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.suspend(); } else if (ui.screen !== 'pause') audio.resume(); });
   ui.show('menu');
+  const catchUp = () => { if (save.player && save.unsent) board.send().catch(() => { /* next time */ }); };
+  addEventListener('online', catchUp);
+  catchUp();
 
   const events = () => {
     for (const e of sim.events) {
@@ -187,6 +195,7 @@ async function boot() {
         if (endAt && clock > endAt) {
           const best = save.best, done = bank(save, sim);
           store(save); setRiding(false); endAt = 0;
+          if (counts) board.keep(sim);
           ui.over(sim, done, sim.score > best && best > 0);
         }
       }

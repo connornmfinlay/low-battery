@@ -66,9 +66,9 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .left .speed { left: auto; right: calc(20px + env(safe-area-inset-right)); text-align: right; }
 
 /* panels */
-.panel { pointer-events: auto; width: 100%; max-width: 400px; max-height: 100%; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; display: grid; gap: 12px; padding: 22px; border-radius: 22px; background: #171a2bf2; }
+.panel { pointer-events: auto; width: 100%; max-width: 400px; max-height: 100%; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 22px; border-radius: 22px; background: #171a2bf2; }
 .panel h2 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; } .panel h3 { font-size: 16px; font-weight: 650; margin-top: 4px; }
-.panel .row button { background: #2a2e45; }
+.panel .row button { background: #2a2e45; } #over .row button { flex: 1 1 auto; font-size: 15px; padding: 0 8px; }
 .big { font-size: 60px; font-weight: 850; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; } .note { color: var(--sand); }
 dl > div { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #fff4e01f; } dt { color: var(--sand); } dd { font-weight: 650; }
 .won { padding: 10px 12px; border-radius: 12px; background: #2dff7a1f; color: #b9ffd2; }
@@ -85,6 +85,17 @@ dl > div { display: flex; justify-content: space-between; padding: 8px 0; border
 .opt > i { width: 50px; height: 30px; border-radius: 15px; background: #ffffff2e; position: relative; transition: background .15s; } .opt > i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--cream); transition: transform .15s; }
 .opt[aria-checked=true] > i { background: #1fae58; } .opt[aria-checked=true] > i::after { transform: translateX(20px); }
 .seg { display: flex; background: #ffffff14; border-radius: 11px; padding: 3px; } .seg button { padding: 9px 11px; border-radius: 9px; font-size: 14px; } .seg [aria-pressed=true] { background: var(--cream); color: var(--ink); }
+
+.row .icon { flex: 0 0 54px; display: grid; place-items: center; }
+.name { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; border-radius: 14px; background: #ffffff0f; } .name label { font-weight: 650; } .name div { display: flex; gap: 8px; } .name small { font-size: 13px; color: var(--sand); } .name small.bad { color: #ff9384; font-weight: 600; }
+.name input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border-radius: 12px; border: 2px solid #fff4e040; background: var(--ink); color: var(--cream); font: inherit; font-size: 17px; pointer-events: auto; touch-action: manipulation; user-select: text; -webkit-user-select: text; } .name input:focus { outline: none; border-color: var(--cream); } .name input::placeholder { color: #cdbfa8b3; }
+.name button { min-width: 76px; border-radius: 12px; background: var(--green); color: #04240f; font-weight: 700; }
+.seg.wide button { flex: 1; }
+.ranks { list-style: none; margin: 0; padding: 0; max-height: 42vh; overflow-y: auto; touch-action: pan-y; font-variant-numeric: tabular-nums; } .ranks:empty { display: none; }
+.ranks li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; } .ranks li + li { box-shadow: 0 -1px #fff4e014; }
+.ranks span { min-width: 26px; color: var(--sand); } .ranks b { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ranks em { font-style: normal; font-weight: 700; } .ranks .me { background: #2dff7a24; color: #b9ffd2; }
+.who { display: flex; align-items: center; gap: 4px; font-size: 15px; } .who b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .who button { min-height: 44px; padding: 0 6px; font-size: 14px; white-space: nowrap; color: var(--sand); text-decoration: underline; text-underline-offset: 3px; }
+.note:empty { display: none; }
 
 @media (max-height: 520px) and (orientation: landscape) {
   #s-menu { flex-direction: row; align-items: center; gap: 24px; background: linear-gradient(90deg, #10121f8c, transparent 40%, #10121fb3); }

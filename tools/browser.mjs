@@ -6,8 +6,9 @@ import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.mp4': 'video/mp4' };
-export function serve(root = 'dist') {
+export function serve(root = 'dist', api) {
   const server = createServer((q, r) => {
+    if (api && q.url.startsWith('/api/')) return void api(q, r);
     let p = join(resolve(root), decodeURIComponent(new URL(q.url, 'http://x').pathname));
     try { if (statSync(p).isDirectory()) p = join(p, 'index.html'); const b = readFileSync(p); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/plain' }).end(b); } catch { r.writeHead(404).end('not found'); }
   });

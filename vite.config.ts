@@ -21,9 +21,20 @@ const offline = (): Plugin => ({
   },
 });
 
+/** `npm run dev` gets a leaderboard of its own that forgets everything when it stops. */
+const scores = (): Plugin => ({
+  name: 'scores',
+  apply: 'serve',
+  async configureServer(server) {
+    const { localBoard } = await import('./server/local.mjs');
+    const board = localBoard();
+    server.middlewares.use((q, r, next) => (q.url?.startsWith('/api/') ? void board.handle(q, r) : next()));
+  },
+});
+
 export default defineConfig({
   base: './',
-  plugins: [offline()],
+  plugins: [offline(), scores()],
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 900,
