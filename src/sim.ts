@@ -69,7 +69,7 @@ export class Sim {
   up: Upgrades;
   private rand: () => number;
   magnet = 0; surge = 0; slip = 0;
-  private nextRow = 45; private nextCoins = 25; private nextPack = 190; private nextHelmet = 1100; private nextExtra = 60; private nextMagnet = 320;
+  private nextRow = 45; private nextCoins = 25; private nextPack = 120; private nextHelmet = 1100; private nextExtra = 60; private nextMagnet = 320;
   /** Where each lane is free again after a ramp, so you never land on something. */
   private landing = [0, 0, 0, 0];
   private id = 1; private lowSaid = false;
@@ -158,7 +158,7 @@ export class Sim {
   /** Start part-way along the street. */
   skipTo(s: number) {
     this.s = s;
-    this.nextRow = s + 45; this.nextCoins = s + 25; this.nextPack = s + 190; this.nextHelmet = s + 900; this.nextExtra = s + 60; this.nextMagnet = s + 320; this.landing = [0, 0, 0, 0];
+    this.nextRow = s + 45; this.nextCoins = s + 25; this.nextPack = s + 120; this.nextHelmet = s + 900; this.nextExtra = s + 60; this.nextMagnet = s + 320; this.landing = [0, 0, 0, 0];
     this.entities = [];
     this.spawn();
   }
@@ -280,7 +280,7 @@ export class Sim {
     }
     while (this.nextPack < horizon) {
       this.add('battery', this.nextPack, LANES[Math.floor(r() * 4)]);
-      this.nextPack += 250 + Math.min(170, this.nextPack / 28) + r() * 60;
+      this.nextPack += 150 + Math.min(80, this.nextPack / 50) + r() * 40;
     }
     while (this.nextMagnet < horizon) {
       this.add('magnet', this.nextMagnet, LANES[1 + Math.floor(r() * 3)]);
