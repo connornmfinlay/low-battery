@@ -6,7 +6,7 @@ workers_dev = true
 [[d1_databases]]
 binding = "DB"
 database_name = "low-battery-scores"
-database_id = "DATABASE_ID"
+database_id = "6891b107-7c4c-4737-881a-19e0d817fca0"
 
 # At most 20 score updates a minute from one place.
 [[ratelimits]]

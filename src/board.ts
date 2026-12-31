@@ -3,7 +3,7 @@ import { store, type Save } from './save.ts';
 import type { Sim } from './sim.ts';
 
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const SERVER = LOCAL ? '/api' : 'SCORE_SERVER';
+const SERVER = LOCAL ? '/api' : 'https://low-battery-scores.low-battery-game.workers.dev';
 
 export type Place = { rank: number; name: string; score: number; dist: number; me?: boolean };
 export type Top = { top: Place[]; me: Place | null };
