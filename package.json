@@ -1,0 +1,19 @@
+{
+  "name": "low-battery",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "node --test tests/*.test.ts"
+  },
+  "devDependencies": {
+    "@fontsource-variable/rubik": "^6.0.1",
+    "@types/three": "^0.188.0",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
