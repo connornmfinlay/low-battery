@@ -1,9 +1,10 @@
 // Plays the built game in Chrome with real touches, then again with no internet.
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
+import { localBoard } from '../server/local.mjs';
 import { chrome, serve } from '../tools/browser.mjs';
 
-const web = await serve('dist'), c = await chrome();
+const board = localBoard(), web = await serve('dist', board.handle), c = await chrome();
 const step = async (name, f) => { const t = Date.now(); await f(); console.log(`ok   ${name} (${Date.now() - t} ms)`); };
 let failed = false;
 try {
@@ -63,10 +64,31 @@ try {
     assert.ok(await p.ev('document.body.classList.contains("left") && document.querySelector("#boost").getBoundingClientRect().x < 100'));
   });
   await step('running out of charge ends the run and saves it', async () => {
-    await p.ev('lb.sim.entities.length = 0; lb.sim.coins = 200; lb.sim.battery = 0; lb.sim.v = 1.3; 0');
+    await p.ev('lb.sim.entities.length = 0; lb.sim.coins = 200; lb.sim.s += 400; lb.sim.time += 60; lb.sim.battery = 0; lb.sim.v = 1.3; 0');
     await p.until('!document.querySelector("#s-over").hidden');
     assert.match(await p.ev('document.querySelector("#over h2").textContent'), /Out of charge/);
     assert.ok(await p.ev('JSON.parse(localStorage["low-battery"]).coins >= 200'));
+  });
+  await step('a nickname puts the ride on the leaderboard, with no account', async () => {
+    await board.call('/scores', { id: 'a'.repeat(32), name: 'Rival', run: { score: 900000, dist: 90000, time: 5000, nears: 100, coins: 50 } });
+    await p.ev('document.querySelector("#nick").value = "fuck you"; document.querySelector("form.name").requestSubmit(); 0');
+    assert.match(await p.ev('document.querySelector(".name small").textContent'), /another name/);
+    await p.ev('document.querySelector("#nick").value = "<b>Tester</b>"; 0'); await p.tap('[data-do=join]');
+    await p.until('/2nd this week/.test(document.querySelector("#rank").textContent)');
+    await p.tap('#s-over [data-do=board]'); await p.until('document.querySelectorAll("#ranks li").length === 2');
+    assert.match(await p.ev('document.querySelector("#ranks .me").textContent'), /^2bTesterb/);
+    await p.tap('[data-board=leave]'); await p.until('document.querySelectorAll("#ranks li").length === 1 && document.querySelector("#nick")');
+    await p.tap('#s-board [data-do=menu]');
+  });
+  await step('a ride made offline is sent later', async () => {
+    await p.ev('document.querySelector("#s-menu [data-do=board]").click(); document.querySelector("#nick").value = "Later"; document.querySelector("form.name").requestSubmit(); 0');
+    await p.until('/^Later/.test(document.querySelector(".who")?.textContent)'); await p.tap('#s-board [data-do=menu]');
+    await p.offline(true); await p.until('!navigator.onLine');
+    await p.tap('#s-menu [data-do=play]'); await p.until('lb.sim.s > 3');
+    await p.ev('lb.sim.entities.length = 0; lb.sim.battery = 0; lb.sim.v = 1.3; 0');
+    await p.until('/when you are online/.test(document.querySelector("#rank")?.textContent)');
+    await p.offline(false); await p.until('JSON.parse(localStorage["low-battery"]).unsent === null');
+    assert.equal(board.db.prepare("SELECT COUNT(*) AS n FROM scores WHERE name = 'Later'").get().n, 2);
   });
   await step('the garage sells things and remembers them', async () => {
     await p.tap('#s-over [data-do=garage]');
