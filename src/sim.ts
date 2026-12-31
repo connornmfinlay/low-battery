@@ -2,19 +2,22 @@
 
 export type Kind =
   | 'car' | 'van' | 'bus' | 'oncoming' | 'rider' | 'walker' | 'cat'
-  | 'pothole' | 'fallen' | 'cone' | 'ramp' | 'coin' | 'battery' | 'helmet';
+  | 'pothole' | 'fallen' | 'cone' | 'ramp' | 'coin' | 'battery' | 'helmet'
+  | 'barrier' | 'pad' | 'puddle' | 'gulls' | 'magnet';
 
 export type Entity = {
   id: number; kind: Kind; s: number; x: number; y: number; v: number; vx: number;
   /** Half width, half length and height, in metres. */
   hw: number; hl: number; h: number;
   tint: number; phase: number; done: boolean; gone: boolean;
+  /** Part of a jump's coins: how long after take-off it is reached, measured from a point on the street. */
+  arc?: { from: number; t: number; lead: number };
 };
 
 export type Input = { move: number; brake: boolean; boost: boolean; hop: boolean };
 export type Upgrades = { battery: number; motor: number; brakes: number };
 export type GameEvent =
-  | { type: 'coin' | 'battery' | 'helmet' | 'crash' | 'pothole' | 'ramp' | 'land' | 'hop' | 'cat' | 'cone' | 'walker' | 'low' | 'empty' }
+  | { type: 'coin' | 'battery' | 'helmet' | 'crash' | 'pothole' | 'ramp' | 'land' | 'hop' | 'cat' | 'cone' | 'walker' | 'low' | 'empty' | 'pad' | 'puddle' | 'gulls' | 'magnet' }
   | { type: 'near'; combo: number; points: number }
   | { type: 'over'; reason: 'crash' | 'battery' };
 
@@ -28,11 +31,16 @@ const SIZE: Record<Kind, [number, number, number]> = {
   car: [0.92, 2.1, 1.5], van: [1, 2.6, 2.3], bus: [1.25, 5.6, 3.1], oncoming: [0.92, 2.1, 1.5],
   rider: [0.35, 0.65, 1.8], walker: [0.3, 0.3, 1.7], cat: [0.3, 0.3, 0.4],
   pothole: [0.6, 0.6, 0.1], fallen: [0.7, 0.4, 0.55], cone: [0.22, 0.22, 0.7], ramp: [1, 1.2, 0.5],
-  coin: [0.55, 0.5, 1.6], battery: [0.75, 0.6, 1.9], helmet: [0.75, 0.6, 1.9],
+  coin: [0.55, 0.5, 1.6], battery: [0.75, 0.6, 1.9], helmet: [0.75, 0.6, 1.9], magnet: [0.75, 0.6, 1.9],
+  barrier: [0.95, 0.15, 0.6], pad: [0.8, 1.2, 0.2], puddle: [0.85, 0.8, 0.1], gulls: [1, 0.9, 0.6],
 };
-const SOLID = new Set<Kind>(['car', 'van', 'bus', 'oncoming', 'rider', 'fallen']);
+const SOLID = new Set<Kind>(['car', 'van', 'bus', 'oncoming', 'rider', 'fallen', 'barrier']);
 const DODGE = new Set<Kind>(['car', 'van', 'bus', 'oncoming', 'rider', 'walker']);
-export const PICKUPS = new Set<Kind>(['coin', 'battery', 'helmet']);
+export const PICKUPS = new Set<Kind>(['coin', 'battery', 'helmet', 'magnet']);
+/** Fine, or even good, to ride over. */
+export const FRIENDLY = new Set<Kind>(['ramp', 'pad', 'puddle', 'gulls']);
+
+const GRAVITY = 15, HOP = 5.2, LAUNCH = 8.6;
 
 export function rng(seed: number) {
   let a = seed >>> 0;
@@ -60,7 +68,10 @@ export class Sim {
   events: GameEvent[] = [];
   up: Upgrades;
   private rand: () => number;
-  private nextRow = 45; private nextCoins = 25; private nextPack = 190; private nextHelmet = 1100;
+  magnet = 0; surge = 0; slip = 0;
+  private nextRow = 45; private nextCoins = 25; private nextPack = 190; private nextHelmet = 1100; private nextExtra = 60; private nextMagnet = 320;
+  /** Where each lane is free again after a ramp, so you never land on something. */
+  private landing = [0, 0, 0, 0];
   private id = 1; private lowSaid = false;
 
   constructor(seed: number, up: Upgrades) {
@@ -74,7 +85,7 @@ export class Sim {
   topSpeed() {
     const base = 13 + this.up.motor * 0.9 + Math.min(7, this.s / 700);
     if (zoneOf(this.x) === 3 && this.y < 0.1) return Math.min(base, 10);   // pedestrian slow zone
-    return this.boosting ? base + 8 : base;
+    return this.boosting || this.surge > 0 ? base + 8 : base;
   }
 
   step(dt: number, inp: Input) {
@@ -83,6 +94,7 @@ export class Sim {
     this.braking = inp.brake;
     this.boosting = inp.boost && !inp.brake && this.battery > 0;
     if (this.boosting) this.boostTime += dt;
+    this.magnet = Math.max(0, this.magnet - dt); this.surge = Math.max(0, this.surge - dt); this.slip = Math.max(0, this.slip - dt);
 
     // Speed and battery. Accelerating costs charge; braking gives some of it back.
     const top = this.topSpeed(), before = this.v;
@@ -92,8 +104,8 @@ export class Sim {
     } else if (this.battery <= 0) {
       this.v -= 2.6 * dt;
     } else if (this.v < top) {
-      this.v = Math.min(top, this.v + (this.boosting ? 13 : 5.5) * dt);
-      this.battery -= (this.v - before) * 0.4;
+      this.v = Math.min(top, this.v + (this.boosting || this.surge > 0 ? 13 : 5.5) * dt);
+      if (this.surge <= 0) this.battery -= (this.v - before) * 0.4;   // boost pads are free
     } else {
       this.v = Math.max(top, this.v - 9 * dt);
     }
@@ -105,13 +117,13 @@ export class Sim {
     // Steering: follow the finger, limited by how fast a scooter can cut across.
     this.targetX = clamp(this.targetX + inp.move, EDGE_LEFT, EDGE_RIGHT);
     const want = clamp((this.targetX - this.x) * 9, -9.5, 9.5);
-    this.vx += (want - this.vx) * Math.min(1, dt * (this.y > 0.05 ? 5 : 16));
+    this.vx += (want - this.vx) * Math.min(1, dt * (this.y > 0.05 ? 5 : this.slip > 0 ? 3.5 : 16));
     this.x = clamp(this.x + this.vx * dt, EDGE_LEFT, EDGE_RIGHT);
 
     // Hopping
-    if (inp.hop && this.y <= 0.001) { this.vy = 5.2; this.events.push({ type: 'hop' }); }
+    if (inp.hop && this.y <= 0.001) { this.vy = HOP; this.events.push({ type: 'hop' }); }
     if (this.y > 0 || this.vy > 0) {
-      this.vy -= 15 * dt;
+      this.vy -= GRAVITY * dt;
       this.y += this.vy * dt;
       if (this.y <= 0) { this.y = 0; this.vy = 0; this.events.push({ type: 'land' }); }
     }
@@ -125,6 +137,16 @@ export class Sim {
     for (const e of this.entities) {
       e.s += e.v * dt;
       e.x += e.vx * dt;
+      if (e.arc) {
+        // A faster scooter flies further, so stretch the coins to fit until the jump begins.
+        const v = Math.max(9, this.v);
+        if (this.s < e.arc.from - v * e.arc.lead) e.s = e.arc.from + v * (e.arc.t - e.arc.lead);
+      }
+      if (e.kind === 'gulls' && e.gone) e.y += 5 * dt;
+      if (e.kind === 'coin' && this.magnet > 0 && e.s - this.s < 13) {
+        const pull = Math.min(1, dt * 9);
+        e.arc = undefined; e.x += (this.x - e.x) * pull; e.y += (this.y - e.y) * pull;
+      }
       if (e.vx && !e.gone && (e.x < 3.4 || e.x > 7.4)) e.vx = -e.vx;
       if (!e.gone) this.touch(e, dt);
     }
@@ -136,7 +158,7 @@ export class Sim {
   /** Start part-way along the street. */
   skipTo(s: number) {
     this.s = s;
-    this.nextRow = s + 45; this.nextCoins = s + 25; this.nextPack = s + 190; this.nextHelmet = s + 900;
+    this.nextRow = s + 45; this.nextCoins = s + 25; this.nextPack = s + 190; this.nextHelmet = s + 900; this.nextExtra = s + 60; this.nextMagnet = s + 320; this.landing = [0, 0, 0, 0];
     this.entities = [];
     this.spawn();
   }
@@ -175,8 +197,13 @@ export class Sim {
       case 'battery':
         e.gone = true; this.packs++; this.battery = Math.min(this.cap, this.battery + 40); this.events.push({ type: 'battery' }); return;
       case 'helmet': e.gone = true; this.helmet = true; this.score += 150; this.events.push({ type: 'helmet' }); return;
+      case 'magnet': e.gone = true; this.magnet = 9; this.events.push({ type: 'magnet' }); return;
+      case 'pad': e.gone = true; this.surge = 1.3; this.score += 50; this.events.push({ type: 'pad' }); return;
+      case 'puddle': e.gone = true; this.slip = 0.7; this.events.push({ type: 'puddle' }); return;
+      case 'gulls':   // they always get away too
+        e.gone = true; e.v = this.v + 4; e.vx = 2; this.score += 60; this.events.push({ type: 'gulls' }); return;
       case 'ramp':
-        e.gone = true; this.vy = 8.6; this.y = Math.max(this.y, 0.05); this.ramps++; this.score += 120; this.events.push({ type: 'ramp' }); return;
+        e.gone = true; this.vy = LAUNCH; this.y = Math.max(this.y, 0.05); this.ramps++; this.score += 120; this.events.push({ type: 'ramp' }); return;
       case 'cat':   // cats always get away
         e.gone = true; e.vx = 9; e.v = 3; this.wobble = 0.5; this.events.push({ type: 'cat' }); return;
       case 'walker':   // people jump clear; you lose speed, your streak and some coins
@@ -206,24 +233,58 @@ export class Sim {
     return !this.entities.some((e) => Math.abs(e.x - x) < 1.6 && Math.abs(e.s - s) < len + e.hl);
   }
 
+  /** Coins along the path the scooter flies. `lead` is how long before `from` it takes off. */
+  private arc(from: number, x: number, up: number, lead: number, n: number) {
+    const air = (2 * up) / GRAVITY;
+    for (let i = 0; i < n; i++) {
+      const t = air * (0.1 + (0.8 * i) / (n - 1));
+      this.add('coin', from + 13 * (t - lead), x, { y: up * t - (GRAVITY / 2) * t * t, arc: { from, t, lead } });
+    }
+  }
+
+  private ramp(lane: number, s: number) {
+    this.add('ramp', s, LANES[lane]);
+    this.arc(s - SIZE.ramp[1] - PLAYER_HL, LANES[lane], LAUNCH, 0, 14);
+    this.landing[lane] = s + 38;
+  }
+
+  /** Smaller things between the main rows. None of them can block the way. */
+  private extra(s: number) {
+    const r = this.rand(), lane = r < 0.22 ? 1 : this.rand() < 0.5 ? 2 : 3, x = LANES[lane];
+    if (s < this.landing[lane] || !this.clear(s, x, 6)) return;
+    if (r < 0.1 || (r >= 0.22 && r < 0.34)) this.add('pad', s, x);
+    else if (r < 0.46) this.add('puddle', s, x + (this.rand() - 0.5));
+    else if (r < 0.68) { this.add('barrier', s, x); this.arc(s, x, HOP, HOP / GRAVITY, 8); }
+    else if (r < 0.86) this.add('gulls', s, x);
+    else this.ramp(lane, s);
+  }
+
   private spawn() {
     const horizon = this.s + VIEW, r = this.rand;
     while (this.nextRow < horizon) {
       const s = this.nextRow, hard = clamp(s / 4500, 0, 1);
-      this.nextRow += (30 - 13 * hard) * (0.8 + r() * 0.4);
+      this.nextRow += (23 - 8 * hard) * (0.8 + r() * 0.4);
       // Always leave at least one lane free, and never block both safe lanes at once.
       const lanes = [0, 1, 2, 3].sort(() => r() - 0.5).slice(0, 1 + Math.floor(r() * (1.4 + 1.6 * hard)));
       const blocked = lanes.includes(2) && lanes.includes(3) ? lanes.filter((l) => l !== (r() < 0.5 ? 2 : 3)) : lanes;
-      for (const l of blocked) this.fill(l, s);
+      for (const l of blocked) if (s > this.landing[l]) this.fill(l, s);
+    }
+    while (this.nextExtra < horizon) {
+      this.extra(this.nextExtra);
+      this.nextExtra += 17 + r() * 12;
     }
     while (this.nextCoins < horizon) {
-      const s = this.nextCoins, x = LANES[Math.floor(r() * 4)], n = 5 + Math.floor(r() * 4);
-      if (this.clear(s + n * 1.3, x, n * 1.3)) for (let i = 0; i < n; i++) this.add('coin', s + i * 2.6, x);
-      this.nextCoins += 45 + r() * 40;
+      const s = this.nextCoins, x = LANES[Math.floor(r() * 4)], n = 6 + Math.floor(r() * 5);
+      if (this.clear(s + n * 0.8, x, n * 0.8)) for (let i = 0; i < n; i++) this.add('coin', s + i * 1.6, x);
+      this.nextCoins += 34 + r() * 26;
     }
     while (this.nextPack < horizon) {
       this.add('battery', this.nextPack, LANES[Math.floor(r() * 4)]);
       this.nextPack += 250 + Math.min(170, this.nextPack / 28) + r() * 60;
+    }
+    while (this.nextMagnet < horizon) {
+      this.add('magnet', this.nextMagnet, LANES[1 + Math.floor(r() * 3)]);
+      this.nextMagnet += 480 + r() * 300;
     }
     while (this.nextHelmet < horizon) {
       this.add('helmet', this.nextHelmet, LANES[r() < 0.6 ? 1 : 0]);
@@ -246,10 +307,7 @@ export class Sim {
       else if (r < 0.62) this.add('fallen', s, 0.85);
       else if (r < 0.74) this.add('pothole', s, 0.9);
       else if (r < 0.87) { this.add('cone', s, 0.6); this.add('cone', s + 1.4, 1.2); }
-      else {
-        this.add('ramp', s, LANES[2]);
-        for (let i = 0; i < 6; i++) this.add('coin', s + 4 + i * 2.4, LANES[2], { y: 1.3 + Math.sin(((i + 1) / 7) * Math.PI) * 1.2 });
-      }
+      else this.ramp(2, s);
     } else if (r < 0.7) {
       this.add('walker', s, 4 + r * 4, { v: r < 0.35 ? 1.2 : -1.2, vx: r < 0.15 ? 0.8 : 0 });
       if (r > 0.5) this.add('walker', s + 0.5, 4 + r * 4 - 0.9, { v: -1.2 });

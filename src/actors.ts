@@ -3,7 +3,7 @@ import { ball, box, merge, piece, pill, profile, tube, wheel } from './geometry.
 import { emissive, G, patch } from './materials.ts';
 import type { Entity, Kind, Sim } from './sim.ts';
 
-type Part = { geo: THREE.BufferGeometry; mat: THREE.Material; tint?: string[]; anim?: 'legA' | 'legB' };
+type Part = { geo: THREE.BufferGeometry; mat: THREE.Material; tint?: string[]; anim?: 'legA' | 'legB' | 'flap' };
 const CARS = ['#e9e7e1', '#c9332c', '#2c5aa0', '#23262d', '#e0a526', '#8fa3ad', '#2f7d6b', '#f4f4f4'];
 const CLOTHES = ['#ff6b4a', '#2f9c95', '#f2c14e', '#5b6ee1', '#e8e4da', '#d64f7f', '#3b4252'];
 const SKIN = '#b57a55', DARK = '#15181f';
@@ -108,7 +108,7 @@ export class Actors {
       { geo: merge([0, 1, 2].map((i) => piece(new THREE.ConeGeometry(0.42, 0.36, 3).rotateX(-Math.PI / 2 + 0.26), '#38f0ff', { at: [0, 0.2 + i * 0.17, 0.62 - i * 0.62], scale: [1, 0.12, 1] }))), mat: emissive(2.5) },
     ];
     const coin: Part[] = [{ geo: merge([
-      piece(tube(0.27, 0.27, 0.06, 20).rotateX(Math.PI / 2), '#ffb21c'), piece(new THREE.TorusGeometry(0.27, 0.035, 6, 20), '#ffe08a'),
+      piece(tube(0.27, 0.27, 0.06, 16).rotateX(Math.PI / 2), '#ffb21c'), piece(new THREE.TorusGeometry(0.27, 0.035, 4, 16), '#ffe08a'),
       piece(new THREE.CircleGeometry(0.1, 4), '#fff0b8', { at: [0, 0, 0.034] }), piece(new THREE.CircleGeometry(0.1, 4).rotateY(Math.PI), '#fff0b8', { at: [0, 0, -0.034] })]), mat: glow }];
     const battery: Part[] = [
       { geo: merge([piece(tube(0.24, 0.24, 0.18, 14), '#101820', { at: [0, 0.36, 0] }), piece(tube(0.24, 0.24, 0.1, 14), '#101820', { at: [0, -0.4, 0] }), piece(tube(0.1, 0.1, 0.12, 10), '#c8d0d6', { at: [0, 0.5, 0] })]), mat: glass },
@@ -117,6 +117,31 @@ export class Actors {
     const helmet: Part[] = [
       { geo: merge([piece(new THREE.SphereGeometry(0.27, 16, 10, 0, 6.283, 0, 1.75), '#ff5a45'), piece(box(0.07, 0.05, 0.5, 0.02), '#fff4e0', { at: [0, 0.26, 0] })]), mat: paint },
       { geo: piece(new THREE.TorusGeometry(0.5, 0.018, 6, 32), '#ff8a6a'), mat: emissive(3) },
+    ];
+
+    const magnet: Part[] = [
+      { geo: merge([piece(new THREE.TorusGeometry(0.2, 0.08, 10, 20, Math.PI), '#e8203f', { at: [0, 0.08, 0] }), ...[-1, 1].flatMap((d) => [
+        piece(tube(0.08, 0.08, 0.2, 12), '#e8203f', { at: [d * 0.2, -0.02, 0] }), piece(tube(0.082, 0.082, 0.12, 12), '#f2f4f6', { at: [d * 0.2, -0.18, 0] })])]), mat: paint },
+      { geo: piece(new THREE.TorusGeometry(0.5, 0.018, 6, 32), '#ff4a6a'), mat: emissive(3) },
+    ];
+    const barrier: Part[] = [
+      { geo: merge([
+        ...[0, 1, 2, 3, 4, 5, 6].map((i) => piece(box(0.27, 0.22, 0.05), i % 2 ? '#f6f4ee' : '#e0321f', { at: [(i - 3) * 0.27, 0.45, 0] })),
+        ...[-0.75, 0.75].flatMap((x) => [piece(box(0.06, 0.5, 0.06), '#3a3f48', { at: [x, 0.25, 0] }), piece(box(0.08, 0.05, 0.6), '#3a3f48', { at: [x, 0.03, 0] })])]), mat: matte },
+      { geo: merge([-0.75, 0.75].map((x) => piece(ball(0.06, 8), '#ffa21a', { at: [x, 0.61, 0] }))), mat: light },
+    ];
+    const pad: Part[] = [
+      { geo: piece(box(1.6, 0.03, 2.4), '#141a26', { at: [0, 0.015, 0] }), mat: matte },
+      { geo: merge([0, 1, 2].flatMap((i) => [-1, 1].map((d) => piece(box(0.72, 0.015, 0.2), '#ff7a1e', { at: [d * 0.27, 0.04, 0.7 - i * 0.68], rot: [0, d * -0.65, 0] })))), mat: emissive(2.5) },
+    ];
+    const puddle: Part[] = [{ geo: merge([[0, 0, 0.85, 1], [0.45, 0.4, 0.5, 0.8], [-0.4, -0.45, 0.45, 1]].map(([x, z, r, k], i) =>
+      piece(new THREE.CircleGeometry(r, 18).rotateX(-Math.PI / 2), '#3a4c60', { at: [x, 0.014 + i * 0.002, z], scale: [1, 1, k] }))), mat: glass }];
+    const flock = [[0, 0], [0.55, 0.4], [-0.6, 0.3], [0.3, -0.6], [-0.45, -0.5]];
+    const gulls: Part[] = [
+      { geo: merge(flock.flatMap(([x, z]) => [
+        piece(ball(0.12, 8), '#f4f4f0', { at: [x, 0.2, z], scale: [0.8, 0.8, 1.6] }), piece(ball(0.07, 8), '#fbfbf8', { at: [x, 0.33, z - 0.16] }), piece(box(0.025, 0.025, 0.09), '#f0a020', { at: [x, 0.32, z - 0.26] }),
+        piece(box(0.17, 0.05, 0.26), '#8c98a4', { at: [x, 0.27, z + 0.05] }), piece(box(0.09, 0.12, 0.02), '#e08a20', { at: [x, 0.06, z] })])), mat: matte },
+      { geo: merge(flock.flatMap(([x, z]) => [-1, 1].map((d) => piece(box(0.5, 0.02, 0.16), '#c3ccd4', { at: [x + d * 0.28, 0.12, z], rot: [0, 0, d * 0.42] })))), mat: matte, anim: 'flap' },
     ];
 
     const add = (kind: Kind, max: number, parts: Part[], shadow = true) => {
@@ -133,7 +158,8 @@ export class Actors {
     };
     add('car', 16, sedan); add('oncoming', 24, turned(sedan)); add('van', 12, van); add('bus', 10, bus);
     add('walker', 24, walker); add('rider', 16, rider); add('cat', 8, cat); add('fallen', 14, fallen); add('cone', 16, cone);
-    add('pothole', 14, pothole, false); add('ramp', 8, ramp); add('coin', 90, coin, false); add('battery', 4, battery); add('helmet', 3, helmet);
+    add('pothole', 14, pothole, false); add('ramp', 14, ramp); add('coin', 220, coin, false); add('battery', 4, battery); add('helmet', 3, helmet);
+    add('magnet', 3, magnet); add('barrier', 14, barrier); add('pad', 14, pad, false); add('puddle', 14, puddle, false); add('gulls', 14, gulls);
   }
 
   private flipBus = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
@@ -144,7 +170,7 @@ export class Actors {
     for (const e of list) {
       const f = this.fleets.get(e.kind)!, i = f.parts[0].mesh.count;
       if (i >= f.max) continue;
-      const pickup = e.kind === 'battery' || e.kind === 'helmet', gone = e.gone;
+      const pickup = e.kind === 'battery' || e.kind === 'helmet' || e.kind === 'magnet', gone = e.gone;
       d.position.set(e.x, e.y, s - e.s);
       d.rotation.set(0, 0, 0);
       d.scale.setScalar(1);
@@ -160,7 +186,10 @@ export class Actors {
       d.updateMatrix();
       if (e.kind === 'bus' && e.v < 0) d.matrix.multiply(this.m.makeRotationFromQuaternion(this.flipBus));
       for (const p of f.parts) {
-        if (p.anim) {
+        if (p.anim === 'flap') {   // folded on the ground, beating in the air
+          this.m.makeScale(gone ? 1 : 0, gone ? Math.sin(t * 22 + e.phase) : 0, gone ? 1 : 0).setPosition(0, 0.2, 0);
+          p.mesh.setMatrixAt(i, this.m.premultiply(d.matrix));
+        } else if (p.anim) {
           const swing = Math.sin(t * 8 + e.phase + (p.anim === 'legA' ? 0 : Math.PI)) * (gone ? 0.9 : 0.5);
           this.m.makeRotationX(swing).setPosition(0, 0.85 - Math.cos(swing) * 0.85, -Math.sin(swing) * 0.85);
           p.mesh.setMatrixAt(i, this.m.premultiply(d.matrix));

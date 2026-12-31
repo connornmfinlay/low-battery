@@ -8,6 +8,7 @@ An electric scooter game for your phone. Ride the seafront, squeeze past traffic
 
 - Runs in the browser on phones and computers, upright or sideways
 - Installs to the home screen and works with no internet
+- Ramps, boost pads, coin magnets, puddles, barriers to hop and gulls to scatter
 - Sunset, night and rain, with reflections in the wet road, sun rays, glow and speed blur
 - Lowers its own graphics on slower phones
 - All models, textures, sound and music are made in code. The only downloaded asset is the Rubik font

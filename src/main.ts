@@ -125,6 +125,10 @@ async function boot() {
         case 'walker': shake = 0.3; ui.toast('Watch it! −5 coins', 'bad'); buzz(40); break;
         case 'cat': ui.toast('The cat is fine'); break;
         case 'ramp': ui.toast('Air time', 'good'); buzz(20); break;
+        case 'pad': ui.toast('Speed boost', 'good'); sparks.burst(sim.x, 0.2, 0.3, 24, '#ff7a1e', 4, 5); buzz(20); break;
+        case 'magnet': ui.toast('Coin magnet', 'good'); sparks.burst(sim.x, 1, -0.4, 22, '#ff4a6a', 4, 6); buzz(25); break;
+        case 'puddle': ui.toast('Slippery'); sparks.burst(sim.x, 0.1, 0, 26, '#9fd0ff', 1.4, 6); buzz(15); break;
+        case 'gulls': ui.toast('Gulls +60'); sparks.burst(sim.x, 0.6, -1, 10, '#ffffff', 1, 4); break;
         case 'land': sparks.burst(sim.x, 0.05, 0.3, 10, '#ffd9a0', 2, 3); break;
         case 'low': ui.toast('Low battery', 'bad'); buzz([30, 60, 30]); break;
         case 'over': endAt = clock + (e.reason === 'crash' ? 1.3 : 0.9); audio.play('over'); break;
@@ -147,7 +151,7 @@ async function boot() {
       const s = Math.min(1, sim.v / 26);
       wantEye.set(sim.x * 0.86, (tall ? 2.95 : 2.35) + sim.y * 0.4 - s * 0.25, (tall ? 5.6 : 4.9) - s * 0.6);
       wantAt.set(sim.x * 0.93, 1.15 + sim.y * 0.5, -9);
-      f += s * 13 + (sim.boosting ? 9 : 0);
+      f += s * 13 + (sim.boosting || sim.surge > 0 ? 9 : 0);
     }
     eye.lerp(wantEye, k(ui.screen === 'ride' ? 9 : 3)); at.lerp(wantAt, k(ui.screen === 'ride' ? 11 : 3));
     fov += (f - fov) * k(4); tilt += (sim.vx * 0.006 - tilt) * k(6);
@@ -195,7 +199,7 @@ async function boot() {
       hurt = Math.max(0, hurt - dt * 1.4);
       const low = riding && sim.battery < sim.cap * 0.2 ? 1 - sim.battery / (sim.cap * 0.2) : 0;
       lowFx += (low - lowFx) * Math.min(1, dt * 3);
-      post.fx.speed = riding ? Math.max(0, Math.min(1, (sim.v - 9) / 17)) * (sim.boosting ? 1 : 0.6) : 0;
+      post.fx.speed = riding ? Math.max(0, Math.min(1, (sim.v - 9) / 17)) * (sim.boosting || sim.surge > 0 ? 1 : 0.6) : 0;
       post.fx.hurt = Math.max(hurt, lowFx * (0.22 + 0.16 * Math.sin(clock * 5)));
       post.fx.low = lowFx;
     }

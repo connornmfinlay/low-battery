@@ -41,7 +41,7 @@ export class UI {
           <div class="score"><b id="score">0</b><span id="mult"></span></div>
           <button class="round" id="pause" aria-label="Pause">${ICON.pause}</button>
         </div>
-        <div class="sub"><span>${coin}<b id="run-coins">0</b></span><span id="dist"></span><span id="helmet"></span></div>
+        <div class="sub"><span>${coin}<b id="run-coins">0</b></span><span id="dist"></span><span id="helmet"></span><span id="magnet"></span></div>
         <div id="streak" class="streak"></div>
         <div id="toast" class="toast" aria-live="polite"></div>
         <div id="speed" class="speed"><b></b><span>km/h</span></div>
@@ -130,6 +130,7 @@ export class UI {
     this.text('run-coins', num(sim.coins));
     this.text('dist', `${num(sim.s)} m`);
     this.text('helmet', sim.helmet ? 'Helmet on' : 'No helmet');
+    this.text('magnet', sim.magnet > 0 ? `Magnet ${Math.ceil(sim.magnet)}` : '');
     el('helmet').classList.toggle('bad', !sim.helmet);
     const kmh = String(Math.round(sim.v * 3.6));
     if (this.last.kmh !== kmh) { this.last.kmh = kmh; el('speed').firstElementChild!.textContent = kmh; }
