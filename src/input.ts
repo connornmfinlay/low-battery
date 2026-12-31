@@ -19,8 +19,9 @@ export class Controls {
       if (!d) return;
       this.move += (e.clientX - d.x) * (13.5 / Math.min(520, innerWidth));   // a comfortable thumb sweep crosses the street
       d.x = e.clientX;
-      if (e.timeStamp - d.t > 220) { d.t = e.timeStamp; d.y = e.clientY; d.hopped = false; }
+      // Look for a swipe before moving its start along: a slow phone can report the whole swipe late, in one go.
       if (!d.hopped && d.y - e.clientY > 42) { d.hopped = true; this.hop = true; }
+      if (e.timeStamp - d.t > 220) { d.t = e.timeStamp; d.y = e.clientY; d.hopped = false; }
     });
     for (const n of ['pointerup', 'pointercancel'] as const) surface.addEventListener(n, (e) => this.drag.delete(e.pointerId));
     addEventListener('keydown', (e) => {

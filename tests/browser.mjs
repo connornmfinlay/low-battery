@@ -30,6 +30,15 @@ try {
     await p.touch('touchEnd', []);
     await p.until('top_ > 0.4', 4000);
   });
+  await step('a swipe still hops when the phone reports it late', async () => {
+    await p.until('lb.sim.y === 0', 3000);
+    await p.ev('lb.sim.entities.length = 0; top_ = 0; 0');
+    await p.touch('touchStart', [{ x: 150, y: 600 }]);
+    await p.sleep(400);
+    await p.touch('touchMove', [{ x: 150, y: 510 }]);
+    await p.touch('touchEnd', []);
+    await p.until('top_ > 0.4', 4000);
+  });
   await step('brake works while steering with the other thumb', async () => {
     await p.ev('lb.sim.entities.length = 0; lb.sim.v = 14; 0');
     const b = await p.ev('(() => { const r = document.querySelector("#brake").getBoundingClientRect(); return { x: r.x + 40, y: r.y + 40 }; })()');
